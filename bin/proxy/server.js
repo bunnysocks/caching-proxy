@@ -2,23 +2,16 @@ import http from 'http'
 import https from 'https'
 import {URL} from 'url'
 
-const PORT = 8080
-const ForwardedURL = "http://dummyjson.com"
-const cacheMap = new Map()
-let cacheKey, cacheValue
-
-const cacheLookUp = (cacheKey) => {
-    if (cacheMap.has(cacheKey)) {
-        console.log("X-Cache: HIT")
-    } else {
-        console.log("X-Cache: MISS")
-    }
-}
 
 
-const proxyServer = http.createServer((req,res) => {
+const proxyServer = (PORT, originURL) => {
+    const cacheMap = new Map()
+    let cacheKey, cacheValue
+
+
+    const server = http.createServer((req,res) => {
     const {url, method, headers} = req
-    const parsedURL = new URL(url, ForwardedURL)
+    const parsedURL = new URL(url, originURL)
     cacheKey = JSON.stringify({
         method: method,
         url: parsedURL,
@@ -26,6 +19,16 @@ const proxyServer = http.createServer((req,res) => {
             encoding: headers['accept-encoding']
         },
     })
+
+    if(cacheMap.has(cacheKey)) {
+        console.log('X-Cache: HIT')
+        const cached = cacheMap.get(cacheKey)
+        res.writeHead(cached.status, cached.headers)
+        res.end(cached.body)
+        return
+    }
+
+
     const client = parsedURL.protocol === 'https:' ? https : http
     const proxyReq = client.request(
         parsedURL,
@@ -65,17 +68,14 @@ const proxyServer = http.createServer((req,res) => {
         res.end('Proxy failed')
         console.error(err)
     })
-    if(cacheMap.has(cacheKey)) {
-        console.log('X-Cache: HIT')
-        const cached = cacheMap.get(cacheKey)
-        res.writeHead(cached.status, cached.headers)
-        res.end(cached.body)
-    } else {
-        console.log('X-Cache: MISS')
-        req.pipe(proxyReq)
-    }
-})
 
-proxyServer.listen(PORT, '127.0.0.1', () => {
-    console.log(`server is running on http://127.0.0.1:${PORT}`)
-})
+    console.log('X-Cache: MISS')
+    req.pipe(proxyReq)
+    })
+
+    server.listen(PORT, '127.0.0.1', () => {
+        console.log(`server is running on http://127.0.0.1:${PORT}`)
+    })
+}
+
+export default proxyServer

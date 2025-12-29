@@ -1,5 +1,5 @@
 # caching-proxy
-
+A CLI tool that acts as an HTTP proxy, intercepting user requests and caching responses to reduce repeated network calls. Cached responses are served locally when possible, improving performance and efficiency.
 
 
 ## Steps to Build  
@@ -30,5 +30,24 @@ caching-proxy --port 8080 --origin http://dummyjson.com
 ```bash
 curl -i http://localhost:8080/docs
 ```
+5. Expected Output
 
-Link: https://roadmap.sh/projects/caching-server
+First Request
+```bash
+curl -i http://localhost:8080/docs
+
+X-Cache: MISS
+```
+
+On Second Request
+```bash
+curl -i http://localhost:8080/docs
+
+X-Cache: HIT
+```
+
+6. How to get started? (DEMO)
+
+![help](./assets/help.png)
+
+Ref: https://roadmap.sh/projects/caching-server
